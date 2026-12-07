@@ -1,0 +1,65 @@
+name: Build The Pong APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode game
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Pasang kebutuhan Linux
+        run: |
+          sudo apt update
+          sudo apt install -y \
+            git zip unzip \
+            autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev \
+            libncursesw5-dev libtinfo6 \
+            cmake libffi-dev libssl-dev \
+            automake
+
+      - name: Pasang Buildozer
+        run: |
+          pip install --user buildozer cython
+
+      - name: Buat konfigurasi Android
+        run: |
+          buildozer init
+          sed -i 's/^title = .*/title = The Pong Duck Edition/' buildozer.spec
+          sed -i 's/^package.name = .*/package.name = thepong/' buildozer.spec
+          sed -i 's/^package.domain = .*/package.domain = org.duckgame/' buildozer.spec
+          sed -i 's/^requirements = .*/requirements = python3,pygame/' buildozer.spec
+          sed -i 's/^# android.accept_sdk_license = False/android.accept_sdk_license = True/' buildozer.spec
+          sed -i 's/^# orientation = .*/orientation = portrait/' buildozer.spec
+          sed -i 's/^# fullscreen = 0/fullscreen = 1/' buildozer.spec
+
+      - name: Build APK
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          buildozer -v android debug
+
+      - name: Simpan APK untuk diunduh
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Pong-APK
+          path: bin/*.apk
+          if-no-files-found: error
+          
